@@ -1,53 +1,116 @@
-import random
-
 import pygame
+import random
+import sys
 
 pygame.init()
-WIDTH, HEIGHT = 800, 600
+
+# Screen settings
+WIDTH = 400
+HEIGHT = 600
 screen = pygame.display.set_mode((WIDTH, HEIGHT))
-pygame.display.set_caption("Catch the Ball")
+pygame.display.set_caption("Simple Car Racing Game")
+
 clock = pygame.time.Clock()
 
-paddle = pygame.Rect(350, 550, 100, 20)
-ball = pygame.Rect(random.randint(0, WIDTH - 30), 0, 30, 30)
-ball_speed = 5
+# Colors
+WHITE = (255, 255, 255)
+BLACK = (0, 0, 0)
+GREEN = (30, 150, 30)
+RED = (255, 0, 0)
+BLUE = (0, 100, 255)
+
+# Player car
+car_width = 50
+car_height = 80
+car_x = 175
+car_y = 480
+car_speed = 6
+
+# Enemy car
+enemy_x = random.randint(50, 300)
+enemy_y = -100
+enemy_speed = 5
 
 score = 0
-missed = 0
-font = pygame.font.SysFont(None, 40)
+font = pygame.font.SysFont(None, 35)
 
-running = True
-while running:
-    # EVENTS
+game_over = False
+
+while True:
+
     for event in pygame.event.get():
         if event.type == pygame.QUIT:
-            running = False
+            pygame.quit()
+            sys.exit()
 
-    # UPDATE
-    keys = pygame.key.get_pressed()
-    if keys[pygame.K_LEFT]:
-        paddle.x -= 8
-    if keys[pygame.K_RIGHT]:
-        paddle.x += 8
-    paddle.clamp_ip(screen.get_rect())
+    if not game_over:
 
-    ball.y += ball_speed
+        # Keyboard controls
+        keys = pygame.key.get_pressed()
 
-    if paddle.colliderect(ball):
-        score += 1
-        ball_speed += 1
-        ball.topleft = (random.randint(0, WIDTH - 30), 0)
+        if keys[pygame.K_LEFT] and car_x > 0:
+            car_x -= car_speed
 
-    if ball.top > HEIGHT:
-        missed += 1
-        ball.topleft = (random.randint(0, WIDTH - 30), 0)
+        if keys[pygame.K_RIGHT] and car_x < WIDTH - car_width:
+            car_x += car_speed
 
-    # DRAW
-    screen.fill((20, 20, 35))
-    pygame.draw.rect(screen, (0, 200, 255), paddle, border_radius=6)
-    pygame.draw.ellipse(screen, (255, 200, 0), ball)
-    screen.blit(font.render(f"Score: {score}   Missed: {missed}", True, (255, 255, 255)), (10, 10))
-    pygame.display.flip()
+        # Move enemy car
+        enemy_y += enemy_speed
+
+        if enemy_y > HEIGHT:
+            enemy_y = -100
+            enemy_x = random.randint(50, 300)
+            score += 1
+
+        # Collision detection
+        player_rect = pygame.Rect(
+            car_x, car_y, car_width, car_height
+        )
+
+        enemy_rect = pygame.Rect(
+            enemy_x, enemy_y, car_width, car_height
+        )
+
+        if player_rect.colliderect(enemy_rect):
+            game_over = True
+
+    # Draw background
+    screen.fill(GREEN)
+
+    # Road
+    pygame.draw.rect(screen, BLACK, (50, 0, 300, HEIGHT))
+
+    # Road lines
+    for y in range(0, HEIGHT, 100):
+        pygame.draw.rect(WHITE, (195, y, 10, 50))
+
+    # Player car
+    pygame.draw.rect(
+        screen, BLUE,
+        (car_x, car_y, car_width, car_height)
+    )
+
+    # Enemy car
+    pygame.draw.rect(
+        screen, RED,
+        (enemy_x, enemy_y, car_width, car_height)
+    )
+
+    # Score
+    score_text = font.render(
+        "Score: " + str(score), True, WHITE
+    )
+    screen.blit(score_text, (10, 10))
+
+    # Game over screen
+    if game_over:
+        text = font.render("GAME OVER!", True, RED)
+        screen.blit(text, (110, 270))
+
+        restart = font.render(
+            "Close and run again", True, WHITE
+        )
+        screen.blit(restart, (85, 320))
+
+    pygame.display.update()
     clock.tick(60)
-
-pygame.quit()
